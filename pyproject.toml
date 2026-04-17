@@ -1,0 +1,30 @@
+[project]
+name = "ml-training"
+version = "0.1.0"
+description = "ResNet-50 ISIC 2019 Skin Lesion Classification with Grad-CAM"
+requires-python = ">=3.11"
+dependencies = [
+    "torch==2.11.0+cu130",
+    "torchvision==0.26.0+cu130",
+    "torchaudio==2.11.0+cu130",
+    "numpy==2.4.4",
+    "pillow==12.2.0",
+    "datasets>=3.0.0",
+    "huggingface-hub>=0.23.0",
+    "scikit-learn>=1.5.0",
+    "matplotlib>=3.8.0",
+    "opencv-python>=4.8.0",
+    "pytorch-grad-cam>=1.4.8",
+    "tqdm>=4.66.0",
+    "pyyaml>=6.0",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+torchaudio = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true

@@ -1,0 +1,19 @@
+# Entorno virtual
+.venv/
+
+# Variables de entorno
+.env
+
+# Datos crudos y procesados (son muy pesados)
+data/raw/
+data/processed/
+
+# Outputs — ignorar todo dentro de outputs/...
+outputs/
+
+# ...excepto el mejor modelo y la estructura de carpetas
+!outputs/
+!outputs/checkpoints/
+!outputs/checkpoints/best_model.pth
+!outputs/logs/.gitkeep
+!outputs/figures/.gitkeep

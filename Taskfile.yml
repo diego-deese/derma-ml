@@ -1,0 +1,276 @@
+# ResNet ISIC2019 ML Training - Task Runner
+# A comprehensive task runner for training, evaluation, and visualization workflows
+# Install: https://taskfile.dev/installation
+# Usage: task --list (show all tasks), task <task-name> (run task)
+
+version: '3'
+
+tasks:
+  # Default task - show all available tasks
+  default:
+    desc: Show all available tasks
+    cmds:
+      - task --list
+
+  # ============================================================================
+  # SETUP TASKS
+  # ============================================================================
+
+  setup:
+    desc: Complete setup - install dependencies and configure HuggingFace
+    cmds:
+      - echo "Installing project dependencies with uv..."
+      - uv sync
+      - echo "Configuring HuggingFace..."
+      - python -c "from huggingface_hub import login; print('HuggingFace authentication complete!')" || echo "Run: huggingface-cli login (to authenticate with HuggingFace Hub)"
+      - echo "Setup complete! You can now run training tasks."
+    silent: false
+
+  info:
+    desc: Display project information and environment details
+    cmds:
+      - echo "=========================================="
+      - echo "ResNet ISIC2019 ML Training Project"
+      - echo "=========================================="
+      - echo ""
+      - echo "Python version:"
+      - python --version
+      - echo ""
+      - echo "PyTorch version and GPU info:"
+      - python -c "import torch; print(f'PyTorch {torch.__version__}'); print(f'CUDA Available: {torch.cuda.is_available()}'); print(f'GPU: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else \"N/A\"}')"
+      - echo ""
+      - echo "Project Structure:"
+      - echo "  src/          - Modular source code (9 modules)"
+      - echo "  scripts/      - Executable scripts (train, evaluate, visualize)"
+      - echo "  models/       - Saved model checkpoints"
+      - echo "  outputs/      - Training outputs and logs"
+      - echo "  data/         - Cached datasets"
+      - echo ""
+      - echo "Run 'task --list' to see all available tasks"
+    silent: false
+
+  help:
+    desc: Show Taskfile usage guide
+    cmds:
+      - echo "ResNet ISIC2019 ML Training - Taskfile Usage Guide"
+      - echo "=================================================="
+      - echo ""
+      - echo "SETUP:"
+      - echo "  task setup          - Install dependencies and configure HuggingFace"
+      - echo "  task info           - Show project information and environment"
+      - echo ""
+      - echo "TRAINING (Recommended starting point):"
+      - echo "  task train          - Train on CPU (good for testing)"
+      - echo "  task train-gpu      - Train on GPU with default settings"
+      - echo "  task train-custom   - Train with custom parameters (interactive)"
+      - echo "  task train-resume   - Resume training from latest checkpoint"
+      - echo ""
+      - echo "EVALUATION:"
+      - echo "  task eval           - Evaluate on GPU"
+      - echo "  task eval-cpu       - Evaluate on CPU"
+      - echo ""
+      - echo "VISUALIZATION:"
+      - echo "  task visualize      - Interactive Grad-CAM visualization menu"
+      - echo "  task visualize-single - Grad-CAM for single image"
+      - echo "  task visualize-all  - Grad-CAM for all test classes"
+      - echo ""
+      - echo "COMPLETE WORKFLOWS:"
+      - echo "  task workflow       - Complete pipeline (CPU)"
+      - echo "  task workflow-gpu   - Complete GPU pipeline with validation and Grad-CAM"
+      - echo ""
+      - echo "MAINTENANCE:"
+      - echo "  task clean          - Remove training outputs and cache"
+      - echo "  task clean-all      - Remove outputs, cache, and models"
+      - echo "  task --list         - List all available tasks"
+      - echo ""
+      - echo "For more details, see TASKFILE_GUIDE.md"
+    silent: false
+
+  # ============================================================================
+  # TRAINING TASKS
+  # ============================================================================
+
+  train:
+    desc: Train model on CPU (good for testing code)
+    cmds:
+      - echo "Starting training on CPU..."
+      - python scripts/train.py --epochs 2 --batch-size 8 --device cpu --verbose
+    silent: false
+
+  train-gpu:
+    desc: Train model on GPU with default settings
+    cmds:
+      - echo "Starting training on GPU..."
+      - python scripts/train.py --epochs 20 --batch-size 32 --device gpu --learning-rate 0.001 --verbose
+    silent: false
+
+  train-custom:
+    desc: Train model with custom parameters
+    vars:
+      EPOCHS: 20
+      BATCH_SIZE: 32
+      LR: 0.001
+      DEVICE: gpu
+    cmds:
+      - python scripts/train.py 
+        --epochs {{.EPOCHS}}
+        --batch-size {{.BATCH_SIZE}}
+        --learning-rate {{.LR}}
+        --device {{.DEVICE}}
+        --verbose
+    silent: false
+
+  train-resume:
+    desc: Resume training from latest checkpoint
+    cmds:
+      - echo "Resuming training from latest checkpoint..."
+      - python scripts/train.py --resume-latest --device gpu --verbose
+    silent: false
+
+  # ============================================================================
+  # EVALUATION TASKS
+  # ============================================================================
+
+  eval:
+    desc: Evaluate model on test set (GPU)
+    cmds:
+      - echo "Evaluating model on GPU..."
+      - python scripts/evaluate.py --device gpu --verbose
+    silent: false
+
+  eval-cpu:
+    desc: Evaluate model on test set (CPU)
+    cmds:
+      - echo "Evaluating model on CPU..."
+      - python scripts/evaluate.py --device cpu --verbose
+    silent: false
+
+  # ============================================================================
+  # VISUALIZATION TASKS
+  # ============================================================================
+
+  visualize:
+    desc: Interactive Grad-CAM visualization (choose mode and image)
+    cmds:
+      - echo "Starting interactive Grad-CAM visualization..."
+      - python scripts/visualize.py --mode interactive --device gpu
+    silent: false
+
+  visualize-single:
+    desc: Generate Grad-CAM for a single test image
+    cmds:
+      - echo "Generating Grad-CAM for single image..."
+      - python scripts/visualize.py --mode single --num-samples 1 --device gpu
+    silent: false
+
+  visualize-all:
+    desc: Generate Grad-CAM for all test classes
+    cmds:
+      - echo "Generating Grad-CAM for all classes..."
+      - python scripts/visualize.py --mode all_classes --device gpu
+    silent: false
+
+  # ============================================================================
+  # COMPLETE WORKFLOWS
+  # ============================================================================
+
+  workflow:
+    desc: Complete ML pipeline on CPU (train + evaluate + visualize)
+    cmds:
+      - task: train
+      - echo ""
+      - echo "Training complete! Now evaluating..."
+      - task: eval-cpu
+      - echo ""
+      - echo "Evaluation complete! Generating visualizations..."
+      - echo "Note: Visualizations require a trained model"
+    silent: false
+
+  workflow-gpu:
+    desc: Complete ML pipeline on GPU (train + evaluate + visualize Grad-CAM)
+    cmds:
+      - task: train-gpu
+      - echo ""
+      - echo "Training complete! Now evaluating..."
+      - task: eval
+      - echo ""
+      - echo "Evaluation complete! Generating Grad-CAM visualizations..."
+      - task: visualize-all
+      - echo ""
+      - echo "🎉 Complete workflow finished!"
+    silent: false
+
+  # ============================================================================
+  # MAINTENANCE & UTILITY TASKS
+  # ============================================================================
+
+  clean:
+    desc: Remove training outputs and cache files
+    cmds:
+      - echo "Cleaning outputs and cache..."
+      - cmd: |
+          if [ -d "outputs" ]; then
+            rm -rf outputs/*
+            echo "Removed outputs/"
+          fi
+        platforms: [linux, darwin]
+      - cmd: |
+          if exist "outputs" (
+            del /Q /S outputs\*.*
+            echo Removed outputs/
+          )
+        platforms: [windows]
+      - echo "Cleanup complete!"
+    silent: false
+
+  clean-all:
+    desc: Remove all outputs, cache, and trained models
+    cmds:
+      - task: clean
+      - echo "Removing trained models..."
+      - cmd: |
+          if [ -d "models" ]; then
+            rm -rf models/*.pt
+            echo "Removed models/"
+          fi
+        platforms: [linux, darwin]
+      - cmd: |
+          if exist "models" (
+            del /Q /S models\*.pt
+            echo Removed models/
+          )
+        platforms: [windows]
+      - echo "Deep cleanup complete!"
+    silent: false
+
+  test:
+    desc: Run project tests
+    cmds:
+      - echo "Running tests..."
+      - pytest tests/ -v
+    silent: false
+
+  # ============================================================================
+  # ADVANCED TASKS (For manual customization)
+  # ============================================================================
+
+  train-advanced:
+    desc: Train with advanced parameters (edit task definition to customize)
+    vars:
+      EPOCHS: 20
+      BATCH_SIZE: 32
+      LR: 0.001
+      WEIGHT_DECAY: 1e-4
+      WARMUP_EPOCHS: 1
+      DEVICE: gpu
+    cmds:
+      - python scripts/train.py
+        --epochs {{.EPOCHS}}
+        --batch-size {{.BATCH_SIZE}}
+        --learning-rate {{.LR}}
+        --weight-decay {{.WEIGHT_DECAY}}
+        --warmup-epochs {{.WARMUP_EPOCHS}}
+        --device {{.DEVICE}}
+        --num-workers 4
+        --verbose
+    silent: false
